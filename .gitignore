@@ -1,0 +1,22 @@
+
+# .NET
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Angular
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Environment secrets
+.env
+.env.*
+
+# IDE
+.vscode/
