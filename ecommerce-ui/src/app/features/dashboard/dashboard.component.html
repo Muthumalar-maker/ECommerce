@@ -1,0 +1,111 @@
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">OVERVIEW</p>
+    <h1>Dashboard</h1>
+    <p class="subtitle">Your store operations at a glance.</p>
+  </div>
+  <button
+    type="button"
+    class="btn btn-light refresh-button"
+    (click)="loadDashboard()"
+    [disabled]="loading"
+  >
+    <i class="bi bi-arrow-clockwise me-2" [class.spin]="loading"></i>
+    Refresh
+  </button>
+</div>
+
+@if (error) {
+  <div class="alert alert-danger d-flex align-items-center justify-content-between" role="alert">
+    <span><i class="bi bi-exclamation-circle me-2"></i>{{ error }}</span>
+    <button class="btn btn-sm btn-outline-danger" (click)="loadDashboard()">Try again</button>
+  </div>
+}
+
+@if (loading) {
+  <div class="loading-state" role="status">
+    <span class="spinner-border spinner-border-sm text-primary"></span>
+    <span>Loading your store data…</span>
+  </div>
+} @else if (!error) {
+  <section class="stats-grid" aria-label="Store statistics">
+    <article class="stat-card">
+      <div class="stat-icon blue"><i class="bi bi-tags"></i></div>
+      <div><p>Total categories</p><strong>{{ categories.length }}</strong></div>
+      <i class="bi bi-arrow-up-right stat-corner"></i>
+    </article>
+    <article class="stat-card">
+      <div class="stat-icon violet"><i class="bi bi-box-seam"></i></div>
+      <div><p>Total products</p><strong>{{ products.length }}</strong></div>
+      <i class="bi bi-arrow-up-right stat-corner"></i>
+    </article>
+    <article class="stat-card">
+      <div class="stat-icon green"><i class="bi bi-people"></i></div>
+      <div><p>Total customers</p><strong>{{ customers.length }}</strong></div>
+      <i class="bi bi-arrow-up-right stat-corner"></i>
+    </article>
+    <article class="stat-card">
+      <div class="stat-icon orange"><i class="bi bi-bag-check"></i></div>
+      <div><p>Total orders</p><strong>{{ orders.length }}</strong></div>
+      <i class="bi bi-arrow-up-right stat-corner"></i>
+    </article>
+  </section>
+
+  <section class="content-grid">
+    <article class="panel orders-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Recent orders</h2>
+          <p>Latest activity from your store</p>
+        </div>
+        <a [routerLink]="['/orders']" class="view-all">View all <i class="bi bi-arrow-right"></i></a>
+      </div>
+      @if (recentOrders.length) {
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr><th>ORDER</th><th>CUSTOMER</th><th>DATE</th><th>AMOUNT</th><th>STATUS</th></tr>
+            </thead>
+            <tbody>
+              @for (order of recentOrders; track order.orderId) {
+                <tr>
+                  <td class="order-number">#{{ order.orderId }}</td>
+                  <td>{{ order.customerName || 'Customer #' + order.customerId }}</td>
+                  <td class="date-cell">{{ order.orderDate | date: 'MMM d, y' }}</td>
+                  <td class="amount-cell">{{ order.totalAmount | currency }}</td>
+                  <td><span class="status-pill" [class]="statusClass(order.orderStatus)">{{ order.orderStatus }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty-state"><i class="bi bi-bag"></i><span>No orders have been placed yet.</span></div>
+      }
+    </article>
+
+    <article class="panel status-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Order status</h2>
+          <p>Current order distribution</p>
+        </div>
+        <span class="total-badge">{{ orders.length }} total</span>
+      </div>
+      @if (statuses.length) {
+        <div class="status-list">
+          @for (status of statuses; track status.name) {
+            <div class="status-row">
+              <div class="status-label"><span>{{ status.name }}</span><strong>{{ status.count }}</strong></div>
+              <div class="progress" role="progressbar" [attr.aria-label]="status.name" [attr.aria-valuenow]="status.width" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar" [style.width.%]="status.width"></div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="empty-state"><i class="bi bi-bar-chart"></i><span>Status summary appears when orders are available.</span></div>
+      }
+    </article>
+  </section>
+}

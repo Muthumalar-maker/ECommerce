@@ -1,0 +1,209 @@
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">STORE MANAGEMENT</p>
+    <h1>{{ config.title }}</h1>
+    <p class="subtitle">{{ config.description }}</p>
+  </div>
+  @if (canCreate) {
+    <button type="button" class="btn btn-primary add-button" (click)="openCreate()">
+      <i class="bi bi-plus-lg me-2"></i>Add {{ config.singular }}
+    </button>
+  }
+</div>
+
+<section class="data-panel">
+  <div class="panel-toolbar">
+    <div class="record-count">
+      <span class="count-icon"><i class="bi bi-collection"></i></span>
+      <span><strong>{{ rows.length }}</strong> {{ config.title.toLocaleLowerCase() }}</span>
+    </div>
+    <label class="search-box">
+      <i class="bi bi-search"></i>
+      <input
+        type="search"
+        class="form-control"
+        [placeholder]="'Search ' + config.title.toLocaleLowerCase() + '…'"
+        [(ngModel)]="search"
+        [ngModelOptions]="{ standalone: true }"
+        aria-label="Search records"
+      />
+      @if (search) {
+        <button type="button" class="clear-search" aria-label="Clear search" (click)="search = ''">
+          <i class="bi bi-x"></i>
+        </button>
+      }
+    </label>
+  </div>
+
+  @if (error) {
+    <div class="alert alert-danger m-3 mb-0 d-flex justify-content-between align-items-center" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">Try again</button>
+    </div>
+  }
+
+  @if (loading) {
+    <div class="loading-state" role="status">
+      <span class="spinner-border spinner-border-sm text-primary"></span>
+      Loading {{ config.title.toLocaleLowerCase() }}…
+    </div>
+  } @else if (!error && filteredRows.length) {
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            @for (column of config.columns; track column.key) {
+              <th scope="col">{{ column.label }}</th>
+            }
+            <th scope="col" class="actions-heading">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of filteredRows; track rowId(row)) {
+            <tr>
+              @for (column of config.columns; track column.key) {
+                <td>
+                  @if (column.key === 'isActive' || column.key === 'orderStatus' || column.key === 'paymentStatus' || column.key === 'action') {
+                    <span class="status-badge" [class]="statusClass(row, column.key)">
+                      {{ displayValue(row, column.key) }}
+                    </span>
+                  } @else if (column.key === 'productName' || column.key === 'categoryName' || column.key === 'fullName') {
+                    <span class="primary-cell">{{ displayValue(row, column.key) }}</span>
+                  } @else {
+                    {{ displayValue(row, column.key) }}
+                  }
+                </td>
+              }
+              <td class="row-actions">
+                <button type="button" class="icon-button" title="View details" [attr.aria-label]="'View ' + config.singular" (click)="openDetails(row)">
+                  <i class="bi bi-eye"></i>
+                </button>
+                @if (canCreate) {
+                  <button type="button" class="icon-button" title="Edit" [attr.aria-label]="'Edit ' + config.singular" (click)="openEdit(row)">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button type="button" class="icon-button delete-action" title="Delete" [attr.aria-label]="'Delete ' + config.singular" (click)="askDelete(row)">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!error) {
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi" [class.bi-search]="search" [class.bi-inbox]="!search"></i></span>
+      <h2>{{ search ? 'No matching records' : 'Nothing here yet' }}</h2>
+      <p>{{ search ? 'Try another search term.' : 'Records from your store will appear here.' }}</p>
+      @if (!search && canCreate) {
+        <button type="button" class="btn btn-primary btn-sm" (click)="openCreate()">Add {{ config.singular }}</button>
+      }
+    </div>
+  }
+</section>
+
+@if (editorAction) {
+  <div class="modal-backdrop" (click)="closeEditor()">
+    <section
+      class="editor-modal"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="editorAction === 'view' ? config.singular + ' details' : editorAction + ' ' + config.singular"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="modal-kicker">{{ editorAction === 'view' ? 'RECORD DETAILS' : config.singular.toUpperCase() }}</span>
+          <h2>{{ editorAction === 'view' ? config.singular + ' details' : (editorAction === 'create' ? 'Add ' : 'Edit ') + config.singular }}</h2>
+        </div>
+        <button type="button" class="icon-button close-button" aria-label="Close dialog" (click)="closeEditor()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      @if (editorAction === 'view' && selectedRow) {
+        <div class="details-grid">
+          @for (column of config.columns; track column.key) {
+            <div class="detail-item">
+              <span>{{ column.label }}</span>
+              <strong>{{ displayValue(selectedRow, column.key) }}</strong>
+            </div>
+          }
+        </div>
+        <footer class="modal-footer">
+          <button type="button" class="btn btn-light" (click)="closeEditor()">Close</button>
+          @if (canCreate && selectedRow) {
+            <button type="button" class="btn btn-primary" (click)="openEdit(selectedRow)">Edit {{ config.singular }}</button>
+          }
+        </footer>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="save()">
+          <div class="form-fields">
+            @for (field of config.fields; track field.key) {
+              @if (field.type === 'checkbox') {
+                <div class="form-check form-switch checkbox-field">
+                  <input class="form-check-input" type="checkbox" [id]="field.key" [formControlName]="field.key" />
+                  <label class="form-check-label" [for]="field.key">{{ field.label }}</label>
+                </div>
+              } @else {
+                <div class="field-group">
+                  <label class="form-label" [for]="field.key">
+                    {{ field.label }}
+                    @if (field.required) { <span class="required-mark">*</span> }
+                  </label>
+                  @if (field.type === 'textarea') {
+                    <textarea
+                      class="form-control"
+                      [id]="field.key"
+                      [formControlName]="field.key"
+                      [attr.maxlength]="field.maxLength ?? null"
+                      rows="3"
+                    ></textarea>
+                  } @else if (field.type === 'select') {
+                    <select class="form-select" [id]="field.key" [formControlName]="field.key">
+                      <option [ngValue]="''">Choose {{ field.label.toLowerCase() }}</option>
+                      @for (option of optionsFor(field); track $index) {
+                        <option [ngValue]="optionValue(field, option)">{{ optionLabel(field, option) }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <input
+                      class="form-control"
+                      [id]="field.key"
+                      [type]="field.type === 'number' ? 'number' : field.type"
+                      [formControlName]="field.key"
+                      [attr.maxlength]="field.maxLength ?? null"
+                      [attr.min]="field.min ?? null"
+                      [attr.step]="field.type === 'number' && field.key === 'price' ? '0.01' : '1'"
+                    />
+                  }
+                  @if (hasFieldError(field)) {
+                    <div class="invalid-message">{{ fieldError(field) }}</div>
+                  }
+                </div>
+              }
+            }
+          </div>
+          <footer class="modal-footer">
+            <button type="button" class="btn btn-light" [disabled]="saving" (click)="closeEditor()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="saving">
+              @if (saving) { <span class="spinner-border spinner-border-sm me-2"></span> }
+              {{ editorAction === 'create' ? 'Create ' + config.singular : 'Save changes' }}
+            </button>
+          </footer>
+        </form>
+      }
+    </section>
+  </div>
+}
+
+@if (pendingDelete) {
+  <app-confirm-dialog
+    [title]="'Delete ' + config.singular.toLowerCase() + '?'"
+    [message]="'This action cannot be undone. The API may reject deletion if this record is still referenced by other records.'"
+    (confirmed)="deleteSelected()"
+    (cancelled)="cancelDelete()"
+  />
+}

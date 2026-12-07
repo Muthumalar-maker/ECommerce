@@ -1,0 +1,29 @@
+<aside class="sidebar">
+  <a class="brand" routerLink="/" aria-label="Commerce Admin dashboard">
+    <span class="brand-mark"><i class="bi bi-bag-check-fill"></i></span>
+    <span>
+      <strong>Commerce</strong>
+      <small>ADMIN CONSOLE</small>
+    </span>
+  </a>
+
+  <div class="nav-caption">WORKSPACE</div>
+  <nav class="side-nav" aria-label="Main navigation">
+    @for (link of links; track link.path) {
+      <a
+        class="side-link"
+        [routerLink]="link.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: link.path === '/' }"
+      >
+        <i class="bi" [class]="link.icon" aria-hidden="true"></i>
+        <span>{{ link.label }}</span>
+      </a>
+    }
+  </nav>
+  <div class="sidebar-footer">
+    <span class="status-dot"></span>
+    Store operations
+    <span class="footer-state">Live</span>
+  </div>
+</aside>

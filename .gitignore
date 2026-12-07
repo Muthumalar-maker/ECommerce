@@ -20,3 +20,18 @@ coverage/
 
 # IDE
 .vscode/
+
+
+# Angular generated files
+ecommerce-ui/node_modules/
+ecommerce-ui/dist/
+ecommerce-ui/.angular/
+
+# Test results and reports
+ECommerce.Tests/TestResults/
+TestReport/
+
+# Visual Studio generated files
+.vs/
+bin/
+obj/
