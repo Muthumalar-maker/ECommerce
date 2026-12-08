@@ -1,0 +1,44 @@
+
+:host {
+  display: block;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #eef2ff, #f8fafc);
+}
+
+.card {
+  border-radius: 16px;
+}
+
+h2 {
+  color: #1e3a8a;
+}
+
+.form-control {
+  min-height: 45px;
+  border-radius: 8px;
+}
+
+.form-control:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
+}
+
+.btn-primary {
+  min-height: 45px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.btn-primary:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+a:hover {
+  text-decoration: underline;
+}

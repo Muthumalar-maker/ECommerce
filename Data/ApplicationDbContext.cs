@@ -12,6 +12,7 @@ public class ApplicationDbContext : DbContext
     {
     }
 
+    public DbSet<User> Users => Set<User>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Customer> Customers => Set<Customer>();
@@ -205,6 +206,43 @@ public class ApplicationDbContext : DbContext
 
             entity.Property(e => e.CreatedAt)
                   .IsRequired();
+        });
+
+        // USER
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.ToTable("Users");
+
+            entity.HasKey(e => e.UserId);
+
+            entity.Property(e => e.UserId)
+                  .ValueGeneratedOnAdd();
+
+            entity.Property(e => e.Email)
+                  .HasMaxLength(255)
+                  .IsRequired();
+
+            entity.HasIndex(e => e.Email)
+                  .IsUnique();
+
+            entity.Property(e => e.PasswordHash)
+                  .HasMaxLength(255)
+                  .IsRequired();
+
+            entity.Property(e => e.Role)
+                  .HasMaxLength(20)
+                  .IsRequired();
+
+            entity.Property(e => e.IsActive)
+                  .IsRequired();
+
+            entity.Property(e => e.CreatedAt)
+                  .IsRequired();
+
+            entity.HasOne<Customer>()
+                  .WithMany()
+                  .HasForeignKey(e => e.CustomerId)
+                  .OnDelete(DeleteBehavior.NoAction);
         });
     }
 }

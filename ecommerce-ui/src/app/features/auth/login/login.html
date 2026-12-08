@@ -1,0 +1,69 @@
+
+<div class="container d-flex justify-content-center align-items-center min-vh-100">
+  <div class="card shadow-lg border-0 p-4" style="width: 100%; max-width: 420px;">
+
+    <div class="text-center mb-4">
+      <h2 class="fw-bold">E-Commerce</h2>
+      <p class="text-muted">Sign in to your account</p>
+    </div>
+
+    @if (errorMessage) {
+      <div class="alert alert-danger" role="alert">
+        {{ errorMessage }}
+      </div>
+    }
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+      <div class="mb-3">
+        <label for="email" class="form-label">Email Address</label>
+
+        <input
+          type="email"
+          id="email"
+          class="form-control"
+          placeholder="Enter your email"
+          formControlName="email"
+        />
+
+        @if (loginForm.controls.email.touched && loginForm.controls.email.invalid) {
+          <small class="text-danger">
+            Please enter a valid email address.
+          </small>
+        }
+      </div>
+
+      <div class="mb-3">
+        <label for="password" class="form-label">Password</label>
+
+        <input
+          type="password"
+          id="password"
+          class="form-control"
+          placeholder="Enter your password"
+          formControlName="password"
+        />
+
+        @if (loginForm.controls.password.touched && loginForm.controls.password.invalid) {
+          <small class="text-danger">
+            Password is required.
+          </small>
+        }
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-primary w-100"
+        [disabled]="isSubmitting"
+      >
+        @if (isSubmitting) {
+          Signing in...
+        } @else {
+          Login
+        }
+      </button>
+
+    </form>
+
+  </div>
+</div>
