@@ -1,6 +1,6 @@
 ﻿
+using ECommerce.Api.DTOs;
 using ECommerce.Api.Interfaces;
-using ECommerce.Api.Models;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ECommerce.Api.Controllers;
@@ -21,7 +21,6 @@ public class CategoriesController : ControllerBase
     public async Task<IActionResult> GetAllCategories()
     {
         var categories = await _categoryService.GetAllAsync();
-
         return Ok(categories);
     }
 
@@ -45,7 +44,7 @@ public class CategoriesController : ControllerBase
     // POST: api/categories
     [HttpPost]
     public async Task<IActionResult> CreateCategory(
-        [FromBody] Category category)
+        [FromBody] CreateCategoryDto category)
     {
         try
         {
@@ -71,7 +70,7 @@ public class CategoriesController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateCategory(
         int id,
-        [FromBody] Category category)
+        [FromBody] UpdateCategoryDto category)
     {
         try
         {

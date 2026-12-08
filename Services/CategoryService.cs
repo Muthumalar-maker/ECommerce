@@ -1,4 +1,5 @@
 ﻿
+using ECommerce.Api.DTOs;
 using ECommerce.Api.Interfaces;
 using ECommerce.Api.Models;
 
@@ -14,94 +15,69 @@ public class CategoryService : ICategoryService
     }
 
     // Get all categories
-    public async Task<List<Category>> GetAllAsync()
+    public async Task<List<CategoryResponseDto>> GetAllAsync()
     {
-        return await _categoryRepository.GetAllAsync();
+        var categories = await _categoryRepository.GetAllAsync();
+
+        return categories.Select(MapToDto).ToList();
     }
 
     // Get category by ID
-    public async Task<Category?> GetByIdAsync(int id)
+    public async Task<CategoryResponseDto?> GetByIdAsync(int id)
     {
         if (id <= 0)
         {
             return null;
         }
 
-        return await _categoryRepository.GetByIdAsync(id);
+        var category = await _categoryRepository.GetByIdAsync(id);
+
+        return category == null ? null : MapToDto(category);
     }
 
-    // Create a new category
-    public async Task<Category> CreateAsync(Category category)
+    // Create a category
+    public async Task<CategoryResponseDto> CreateAsync(
+        CreateCategoryDto dto)
     {
-        if (string.IsNullOrWhiteSpace(category.CategoryName))
+        ValidateCategory(dto.CategoryName, dto.Description);
+
+        var category = new Category
         {
-            throw new ArgumentException("Category name is required.");
-        }
+            CategoryName = dto.CategoryName.Trim(),
+            Description = dto.Description,
+            IsActive = dto.IsActive,
+            Products = new List<Product>()
+        };
 
-        if (category.CategoryName.Length > 100)
-        {
-            throw new ArgumentException(
-                "Category name cannot exceed 100 characters.");
-        }
+        var created = await _categoryRepository.CreateAsync(category);
 
-        if (category.Description?.Length > 300)
-        {
-            throw new ArgumentException(
-                "Description cannot exceed 300 characters.");
-        }
-
-        category.CategoryId = 0;
-        category.CategoryName = category.CategoryName.Trim();
-
-        category.Products = new List<Product>();
-
-        return await _categoryRepository.CreateAsync(category);
+        return MapToDto(created);
     }
 
-    // Update an existing category
-    public async Task<bool> UpdateAsync(int id, Category category)
+    // Update a category
+    public async Task<bool> UpdateAsync(
+        int id,
+        UpdateCategoryDto dto)
     {
         if (id <= 0)
         {
             return false;
         }
 
-        if (id != category.CategoryId)
-        {
-            throw new ArgumentException(
-                "URL category ID and body category ID must match.");
-        }
+        ValidateCategory(dto.CategoryName, dto.Description);
 
-        if (string.IsNullOrWhiteSpace(category.CategoryName))
-        {
-            throw new ArgumentException("Category name is required.");
-        }
+        var existing = await _categoryRepository.GetByIdAsync(id);
 
-        if (category.CategoryName.Length > 100)
-        {
-            throw new ArgumentException(
-                "Category name cannot exceed 100 characters.");
-        }
-
-        if (category.Description?.Length > 300)
-        {
-            throw new ArgumentException(
-                "Description cannot exceed 300 characters.");
-        }
-
-        var existingCategory =
-            await _categoryRepository.GetByIdAsync(id);
-
-        if (existingCategory == null)
+        if (existing == null)
         {
             return false;
         }
 
-        existingCategory.CategoryName = category.CategoryName.Trim();
-        existingCategory.Description = category.Description;
-        existingCategory.IsActive = category.IsActive;
+        existing.CategoryName = dto.CategoryName.Trim();
+        existing.Description = dto.Description;
+        existing.IsActive = dto.IsActive;
 
-        return await _categoryRepository.UpdateAsync(existingCategory);
+        return await _categoryRepository.UpdateAsync(existing);
     }
 
     // Delete a category
@@ -129,5 +105,40 @@ public class CategoryService : ICategoryService
         }
 
         return await _categoryRepository.DeleteAsync(id);
+    }
+
+    // Category validation
+    private static void ValidateCategory(
+        string categoryName,
+        string? description)
+    {
+        if (string.IsNullOrWhiteSpace(categoryName))
+        {
+            throw new ArgumentException("Category name is required.");
+        }
+
+        if (categoryName.Trim().Length > 100)
+        {
+            throw new ArgumentException(
+                "Category name cannot exceed 100 characters.");
+        }
+
+        if (description?.Length > 300)
+        {
+            throw new ArgumentException(
+                "Description cannot exceed 300 characters.");
+        }
+    }
+
+    // Convert Category entity into response DTO
+    private static CategoryResponseDto MapToDto(Category category)
+    {
+        return new CategoryResponseDto
+        {
+            CategoryId = category.CategoryId,
+            CategoryName = category.CategoryName,
+            Description = category.Description,
+            IsActive = category.IsActive
+        };
     }
 }

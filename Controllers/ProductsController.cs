@@ -1,5 +1,6 @@
-﻿using ECommerce.Api.Interfaces;
-using ECommerce.Api.Models;
+﻿
+using ECommerce.Api.DTOs.Product;
+using ECommerce.Api.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ECommerce.Api.Controllers;
@@ -20,7 +21,7 @@ public class ProductsController : ControllerBase
     public async Task<IActionResult> GetProducts()
     {
         var products = await _productService.GetAllAsync();
-        return Ok(products.Select(ToResponse));
+        return Ok(products);
     }
 
     // GET: api/products/1
@@ -34,20 +35,22 @@ public class ProductsController : ControllerBase
             return NotFound(new { message = "Product not found." });
         }
 
-        return Ok(ToResponse(product));
+        return Ok(product);
     }
 
     // POST: api/products
     [HttpPost]
-    public async Task<IActionResult> CreateProduct([FromBody] Product product)
+    public async Task<IActionResult> CreateProduct(
+        [FromBody] CreateProductDto product)
     {
         try
         {
             var createdProduct = await _productService.CreateAsync(product);
+
             return CreatedAtAction(
                 nameof(GetProductById),
                 new { id = createdProduct.ProductId },
-                ToResponse(createdProduct));
+                createdProduct);
         }
         catch (ArgumentException ex)
         {
@@ -59,7 +62,7 @@ public class ProductsController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateProduct(
         int id,
-        [FromBody] Product product)
+        [FromBody] UpdateProductDto product)
     {
         try
         {
@@ -97,20 +100,5 @@ public class ProductsController : ControllerBase
         {
             return Conflict(new { message = ex.Message });
         }
-    }
-
-    private static object ToResponse(Product product)
-    {
-        return new
-        {
-            product.ProductId,
-            product.ProductName,
-            product.Description,
-            product.Price,
-            product.StockQuantity,
-            product.CategoryId,
-            CategoryName = product.Category?.CategoryName,
-            product.IsActive
-        };
     }
 }
