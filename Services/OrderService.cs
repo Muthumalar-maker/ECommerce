@@ -5,6 +5,23 @@ namespace ECommerce.Api.Services;
 
 public class OrderService : IOrderService
 {
+    private static readonly HashSet<string> AllowedOrderStatuses =
+        new(StringComparer.Ordinal)
+        {
+            "Placed",
+            "Completed",
+            "Cancelled"
+        };
+
+    private static readonly HashSet<string> AllowedPaymentStatuses =
+        new(StringComparer.Ordinal)
+        {
+            "Pending",
+            "Paid",
+            "Failed",
+            "Refunded"
+        };
+
     private readonly IOrderRepository _orderRepository;
 
     public OrderService(IOrderRepository orderRepository)
@@ -109,6 +126,12 @@ public class OrderService : IOrderService
             throw new ArgumentException("Order status cannot exceed 20 characters.");
         }
 
+        if (!AllowedOrderStatuses.Contains(order.OrderStatus.Trim()))
+        {
+            throw new ArgumentException(
+                "Order status must be one of: Placed, Completed, Cancelled.");
+        }
+
         if (string.IsNullOrWhiteSpace(order.PaymentStatus))
         {
             throw new ArgumentException("Payment status is required.");
@@ -117,6 +140,12 @@ public class OrderService : IOrderService
         if (order.PaymentStatus.Length > 20)
         {
             throw new ArgumentException("Payment status cannot exceed 20 characters.");
+        }
+
+        if (!AllowedPaymentStatuses.Contains(order.PaymentStatus.Trim()))
+        {
+            throw new ArgumentException(
+                "Payment status must be one of: Pending, Paid, Failed, Refunded.");
         }
     }
 }

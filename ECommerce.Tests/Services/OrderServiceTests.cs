@@ -8,6 +8,40 @@ namespace ECommerce.Tests.Services;
 public class OrderServiceTests
 {
     [Fact]
+    public async Task CreateAsync_RejectsUnsupportedOrderStatus()
+    {
+        var repository = new Mock<IOrderRepository>();
+        var service = new OrderService(repository.Object);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => service.CreateAsync(new Order
+        {
+            CustomerId = 1,
+            OrderStatus = "Shipped",
+            PaymentStatus = "Pending"
+        }));
+
+        Assert.Contains("Placed, Completed, Cancelled", exception.Message);
+        repository.Verify(item => item.CustomerExistsAsync(It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateAsync_RejectsUnsupportedPaymentStatus()
+    {
+        var repository = new Mock<IOrderRepository>();
+        var service = new OrderService(repository.Object);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => service.CreateAsync(new Order
+        {
+            CustomerId = 1,
+            OrderStatus = "Placed",
+            PaymentStatus = "Unpaid"
+        }));
+
+        Assert.Contains("Pending, Paid, Failed, Refunded", exception.Message);
+        repository.Verify(item => item.CustomerExistsAsync(It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
     public async Task CreateAsync_RejectsMissingCustomer()
     {
         var repository = new Mock<IOrderRepository>();
@@ -17,8 +51,8 @@ public class OrderServiceTests
         await Assert.ThrowsAsync<ArgumentException>(() => service.CreateAsync(new Order
         {
             CustomerId = 1,
-            OrderStatus = "Pending",
-            PaymentStatus = "Unpaid",
+            OrderStatus = "Placed",
+            PaymentStatus = "Pending",
             TotalAmount = 100
         }));
     }
@@ -35,8 +69,8 @@ public class OrderServiceTests
         var order = await service.CreateAsync(new Order
         {
             CustomerId = 1,
-            OrderStatus = "Pending",
-            PaymentStatus = "Unpaid",
+            OrderStatus = "Placed",
+            PaymentStatus = "Pending",
             TotalAmount = 100
         });
 

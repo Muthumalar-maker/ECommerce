@@ -50,8 +50,8 @@ public class OrderItemRepositoryTests
             {
                 CustomerId = customer.CustomerId,
                 OrderDate = DateTime.UtcNow,
-                OrderStatus = "Pending",
-                PaymentStatus = "Unpaid",
+                OrderStatus = "Placed",
+                PaymentStatus = "Pending",
                 TotalAmount = 0
             };
             setupContext.Products.Add(product);
