@@ -124,14 +124,21 @@
       </header>
 
       @if (editorAction === 'view' && selectedRow) {
-        <div class="details-grid">
-          @for (column of config.columns; track column.key) {
-            <div class="detail-item">
-              <span>{{ column.label }}</span>
-              <strong>{{ displayValue(selectedRow, column.key) }}</strong>
-            </div>
-          }
-        </div>
+        @if (detailsLoading) {
+          <div class="loading-state details-loading" role="status">
+            <span class="spinner-border spinner-border-sm text-primary"></span>
+            Loading details…
+          </div>
+        } @else {
+          <div class="details-grid">
+            @for (column of config.columns; track column.key) {
+              <div class="detail-item">
+                <span>{{ column.label }}</span>
+                <strong>{{ displayValue(selectedRow, column.key) }}</strong>
+              </div>
+            }
+          </div>
+        }
         <footer class="modal-footer">
           <button type="button" class="btn btn-light" (click)="closeEditor()">Close</button>
           @if (canCreate && selectedRow) {
@@ -164,8 +171,14 @@
                   } @else if (field.type === 'select') {
                     <select class="form-select" [id]="field.key" [formControlName]="field.key">
                       <option [ngValue]="''">Choose {{ field.label.toLowerCase() }}</option>
-                      @for (option of optionsFor(field); track $index) {
-                        <option [ngValue]="optionValue(field, option)">{{ optionLabel(field, option) }}</option>
+                      @if (field.options) {
+                        @for (option of field.options; track option.value) {
+                          <option [ngValue]="option.value">{{ option.label }}</option>
+                        }
+                      } @else {
+                        @for (option of optionsFor(field); track $index) {
+                          <option [ngValue]="optionValue(field, option)">{{ optionLabel(field, option) }}</option>
+                        }
                       }
                     </select>
                   } @else {

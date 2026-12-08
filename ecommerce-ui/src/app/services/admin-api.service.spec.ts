@@ -65,7 +65,7 @@ describe('AdminApiService', () => {
       customerId: 4,
       orderDate: '2026-12-01T10:00:00Z',
       totalAmount: 89.5,
-      orderStatus: 'Shipped',
+      orderStatus: 'Completed',
       paymentStatus: 'Paid',
     };
 

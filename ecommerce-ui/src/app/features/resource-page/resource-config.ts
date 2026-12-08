@@ -27,6 +27,12 @@ export interface ResourceField {
   optionId?: string;
   optionLabel?: string;
   lockOnEdit?: boolean;
+  options?: ResourceOption[];
+}
+
+export interface ResourceOption {
+  value: string;
+  label: string;
 }
 
 export interface ResourceColumn {
@@ -125,8 +131,29 @@ export const RESOURCE_CONFIGS: Record<ResourceKey, ResourceConfig> = {
     ],
     fields: [
       { key: 'customerId', label: 'Customer', type: 'select', required: true, lookup: 'customers', optionId: 'customerId', optionLabel: 'fullName' },
-      { key: 'orderStatus', label: 'Order status', type: 'text', required: true, maxLength: 20 },
-      { key: 'paymentStatus', label: 'Payment status', type: 'text', required: true, maxLength: 20 },
+      {
+        key: 'orderStatus',
+        label: 'Order status',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'Placed', label: 'Placed' },
+          { value: 'Completed', label: 'Completed' },
+          { value: 'Cancelled', label: 'Cancelled' },
+        ],
+      },
+      {
+        key: 'paymentStatus',
+        label: 'Payment status',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'Pending', label: 'Pending' },
+          { value: 'Paid', label: 'Paid' },
+          { value: 'Failed', label: 'Failed' },
+          { value: 'Refunded', label: 'Refunded' },
+        ],
+      },
     ],
   },
   orderItems: {

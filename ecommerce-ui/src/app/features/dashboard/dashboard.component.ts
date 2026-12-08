@@ -87,7 +87,7 @@ export class DashboardComponent implements OnInit {
 
   private getErrorMessage(error: unknown): string {
     if (error instanceof HttpErrorResponse && error.status === 0) {
-      return 'Could not connect to the API. Check that the backend is running and its HTTPS certificate is trusted.';
+      return 'Could not connect to the API. Check that the backend is running at the configured API URL.';
     }
 
     if (error instanceof HttpErrorResponse) {

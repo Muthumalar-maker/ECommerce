@@ -48,6 +48,7 @@ export class ResourcePageComponent implements OnInit {
   lookups: LookupData = {};
   loading = true;
   saving = false;
+  detailsLoading = false;
   error = '';
   search = '';
   editorAction: 'create' | 'edit' | 'view' | null = null;
@@ -126,6 +127,19 @@ export class ResourcePageComponent implements OnInit {
   openDetails(row: ResourceRow): void {
     this.selectedRow = row;
     this.editorAction = 'view';
+    this.detailsLoading = true;
+    this.getDetail(this.rowId(row)).subscribe({
+      next: (details) => {
+        this.selectedRow = details;
+        this.detailsLoading = false;
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        this.detailsLoading = false;
+        this.notifications.show(this.getErrorMessage(error), 'error');
+        this.changeDetector.markForCheck();
+      },
+    });
   }
 
   closeEditor(): void {
@@ -318,8 +332,11 @@ export class ResourcePageComponent implements OnInit {
     if (field.type === 'checkbox') {
       return typeof value === 'boolean' ? value : true;
     }
-    if (field.type === 'number' || field.type === 'select') {
+    if (field.type === 'number') {
       return typeof value === 'number' ? value : '';
+    }
+    if (field.type === 'select') {
+      return typeof value === 'number' || typeof value === 'string' ? value : '';
     }
     return typeof value === 'string' ? value : '';
   }
@@ -332,6 +349,17 @@ export class ResourcePageComponent implements OnInit {
       case 'orders': return this.api.getOrders();
       case 'orderItems': return this.api.getOrderItems();
       case 'auditLogs': return this.api.getAuditLogs();
+    }
+  }
+
+  private getDetail(id: number): Observable<ResourceRow> {
+    switch (this.config.key) {
+      case 'categories': return this.api.getCategory(id);
+      case 'products': return this.api.getProduct(id);
+      case 'customers': return this.api.getCustomer(id);
+      case 'orders': return this.api.getOrder(id);
+      case 'orderItems': return this.api.getOrderItem(id);
+      case 'auditLogs': return this.api.getAuditLog(id);
     }
   }
 
@@ -475,7 +503,7 @@ export class ResourcePageComponent implements OnInit {
 
   private getErrorMessage(error: unknown): string {
     if (error instanceof HttpErrorResponse && error.status === 0) {
-      return 'Could not connect to the API. Check that the backend is running and its HTTPS certificate is trusted.';
+      return 'Could not connect to the API. Check that the backend is running at the configured API URL.';
     }
     if (error instanceof HttpErrorResponse) {
       const message = error.error?.message;

@@ -43,6 +43,30 @@ describe('ResourcePageComponent forms', () => {
     });
   });
 
+  it('creates an order with the numeric selected customer ID and database status values', async () => {
+    const createOrder = vi.fn(() => of({ orderId: 13 }));
+    const api = {
+      getOrders: vi.fn(() => of([])),
+      getCustomers: vi.fn(() => of([
+        { customerId: 4, fullName: 'Alex Customer' },
+      ])),
+      createOrder,
+    };
+    const page = await createPage('orders', api);
+
+    page.openCreate();
+    page.form.controls['customerId'].setValue(4);
+    page.form.controls['orderStatus'].setValue('Placed');
+    page.form.controls['paymentStatus'].setValue('Pending');
+    page.save();
+
+    expect(createOrder).toHaveBeenCalledWith({
+      customerId: 4,
+      orderStatus: 'Placed',
+      paymentStatus: 'Pending',
+    });
+  });
+
   it('requires a category and positive price for a product', async () => {
     const api = {
       getProducts: vi.fn(() => of([])),
@@ -89,8 +113,8 @@ describe('ResourcePageComponent forms', () => {
       customerName: 'Alex Customer',
       orderDate: '2026-12-07T10:00:00Z',
       totalAmount: 59.95,
-      orderStatus: 'Pending',
-      paymentStatus: 'Unpaid',
+       orderStatus: 'Placed',
+       paymentStatus: 'Pending',
     };
     const api = {
       getOrders: vi.fn(() => of([currentOrder])),
@@ -102,14 +126,14 @@ describe('ResourcePageComponent forms', () => {
     const page = await createPage('orders', api);
 
     page.openEdit(currentOrder);
-    page.form.controls['orderStatus'].setValue('Shipped');
+    page.form.controls['orderStatus'].setValue('Completed');
     page.form.controls['paymentStatus'].setValue('Paid');
     page.save();
 
     expect(updateOrder).toHaveBeenCalledWith(12, {
       orderId: 12,
       customerId: 4,
-      orderStatus: 'Shipped',
+      orderStatus: 'Completed',
       paymentStatus: 'Paid',
       orderDate: '2026-12-07T10:00:00Z',
       totalAmount: 59.95,

@@ -285,6 +285,7 @@ h1 {
   padding: 1.5rem;
 }
 
+.details-loading { min-height: 150px; }
 .detail-item { min-width: 0; }
 .detail-item span { display: block; margin-bottom: 0.35rem; color: #8792a6; font-size: 0.7rem; }
 .detail-item strong { display: block; overflow-wrap: anywhere; color: #2b3d5a; font-size: 0.86rem; font-weight: 600; }
