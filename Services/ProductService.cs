@@ -137,4 +137,48 @@ public class ProductService : IProductService
             IsActive = product.IsActive
         };
     }
+
+
+public async Task<ProductPagedResponseDto> SearchAsync(
+    ProductSearchRequestDto request)
+{
+    // Validate pagination
+    if (request.PageNumber < 1)
+        throw new ArgumentException("PageNumber must be at least 1.");
+
+    if (request.PageSize < 1 || request.PageSize > 100)
+        throw new ArgumentException("PageSize must be between 1 and 100.");
+
+    // Validate price range
+    if (request.MinPrice < 0 || request.MaxPrice < 0)
+        throw new ArgumentException("Price cannot be negative.");
+
+    if (request.MinPrice.HasValue &&
+        request.MaxPrice.HasValue &&
+        request.MinPrice > request.MaxPrice)
+    {
+        throw new ArgumentException(
+            "Minimum price cannot be greater than maximum price.");
+    }
+
+    // Validate sorting
+    if (!string.IsNullOrWhiteSpace(request.SortBy) &&
+        !new[] { "name", "price" }.Contains(
+            request.SortBy.Trim().ToLower()))
+    {
+        throw new ArgumentException(
+            "SortBy must be either 'name' or 'price'.");
+    }
+
+    if (!string.IsNullOrWhiteSpace(request.SortOrder) &&
+        !new[] { "asc", "desc" }.Contains(
+            request.SortOrder.Trim().ToLower()))
+    {
+        throw new ArgumentException(
+            "SortOrder must be either 'asc' or 'desc'.");
+    }
+
+    return await _productRepository.SearchAsync(request);
+}
+
 }

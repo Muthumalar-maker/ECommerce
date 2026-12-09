@@ -38,6 +38,24 @@ public class ProductsController : ControllerBase
         return Ok(product);
     }
 
+
+    // GET: api/products/search
+    [HttpGet("search")]
+    public async Task<IActionResult> SearchProducts(
+        [FromQuery] ProductSearchRequestDto request)
+    {
+        try
+        {
+            var result = await _productService.SearchAsync(request);
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+
     // POST: api/products
     [HttpPost]
     public async Task<IActionResult> CreateProduct(

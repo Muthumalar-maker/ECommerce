@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
 import { adminGuard } from './core/guards/admin.guard';
+import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   // Public authentication pages
@@ -22,6 +23,37 @@ export const routes: Routes = [
       ),
     title: 'Register | E-Commerce',
   },
+
+  // Customer product catalogue
+  {
+    path: 'shop',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/customer/products/products').then(
+        (module) => module.ProductsComponent,
+      ),
+    title: 'Shop Products | E-Commerce',
+  },
+
+// Customer protected pages
+{
+  path: 'shop',
+  canActivate: [authGuard],
+  loadComponent: () =>
+    import('./features/customer/products/products').then(
+      (module) => module.ProductsComponent,
+    ),
+  title: 'Shop Products | E-Commerce',
+},
+{
+  path: 'cart',
+  canActivate: [authGuard],
+  loadComponent: () =>
+    import('./features/customer/cart/cart').then(
+      (module) => module.CartComponent,
+    ),
+  title: 'My Cart | E-Commerce',
+},
 
   // Admin protected pages
   {

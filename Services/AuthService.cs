@@ -129,6 +129,8 @@ public class AuthService : IAuthService
         var key = _configuration["Jwt:Key"]
             ?? throw new InvalidOperationException(
                 "JWT Key is missing.");
+    Console.WriteLine(
+    $"JWT key length inside AuthService: {Encoding.UTF8.GetByteCount(key)} bytes");
 
         var issuer = _configuration["Jwt:Issuer"];
         var audience = _configuration["Jwt:Audience"];

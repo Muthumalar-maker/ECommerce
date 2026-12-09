@@ -7,6 +7,9 @@ public interface IProductService
 {
     Task<List<ProductResponseDto>> GetAllAsync();
 
+    Task<ProductPagedResponseDto> SearchAsync(
+        ProductSearchRequestDto request);
+
     Task<ProductResponseDto?> GetByIdAsync(int id);
 
     Task<ProductResponseDto> CreateAsync(CreateProductDto product);

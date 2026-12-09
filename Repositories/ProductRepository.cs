@@ -1,8 +1,8 @@
 using ECommerce.Api.Data;
+using ECommerce.Api.DTOs.Product;
 using ECommerce.Api.Interfaces;
 using ECommerce.Api.Models;
 using Microsoft.EntityFrameworkCore;
-
 namespace ECommerce.Api.Repositories;
 
 public class ProductRepository : IProductRepository
@@ -72,4 +72,94 @@ public class ProductRepository : IProductRepository
     {
         return _context.OrderItems.AnyAsync(item => item.ProductId == productId);
     }
+
+
+
+    public async Task<ProductPagedResponseDto> SearchAsync(
+        ProductSearchRequestDto request)
+    {
+        var query = _context.Products
+            .AsNoTracking()
+            .Include(product => product.Category)
+            .Where(product => product.IsActive)
+            .AsQueryable();
+
+        // Keyword search
+        if (!string.IsNullOrWhiteSpace(request.Keyword))
+        {
+            var keyword = request.Keyword.Trim();
+
+            query = query.Where(product =>
+                product.ProductName.Contains(keyword) ||
+                (product.Description != null &&
+                 product.Description.Contains(keyword)));
+        }
+
+        // Category filter
+        if (request.CategoryId.HasValue)
+        {
+            query = query.Where(product =>
+                product.CategoryId == request.CategoryId.Value);
+        }
+
+        // Minimum price filter
+        if (request.MinPrice.HasValue)
+        {
+            query = query.Where(product =>
+                product.Price >= request.MinPrice.Value);
+        }
+
+        // Maximum price filter
+        if (request.MaxPrice.HasValue)
+        {
+            query = query.Where(product =>
+                product.Price <= request.MaxPrice.Value);
+        }
+
+        var totalCount = await query.CountAsync();
+
+        // Sorting
+        query = request.SortBy.ToLower() switch
+        {
+            "price" => request.SortOrder.ToLower() == "desc"
+                ? query.OrderByDescending(product => product.Price)
+                : query.OrderBy(product => product.Price),
+
+            "name" => request.SortOrder.ToLower() == "desc"
+                ? query.OrderByDescending(product => product.ProductName)
+                : query.OrderBy(product => product.ProductName),
+
+            _ => query.OrderBy(product => product.ProductName)
+        };
+
+        // Pagination
+        var products = await query
+            .Skip((request.PageNumber - 1) * request.PageSize)
+            .Take(request.PageSize)
+            .ToListAsync();
+
+        var totalPages = (int)Math.Ceiling(
+            totalCount / (double)request.PageSize);
+
+        return new ProductPagedResponseDto
+        {
+            Products = products.Select(product => new ProductResponseDto
+            {
+                ProductId = product.ProductId,
+                ProductName = product.ProductName,
+                Description = product.Description,
+                Price = product.Price,
+                StockQuantity = product.StockQuantity,
+                CategoryId = product.CategoryId,
+                CategoryName = product.Category?.CategoryName,
+                IsActive = product.IsActive
+            }).ToList(),
+
+            TotalCount = totalCount,
+            PageNumber = request.PageNumber,
+            PageSize = request.PageSize,
+            TotalPages = totalPages
+        };
+    }
+
 }

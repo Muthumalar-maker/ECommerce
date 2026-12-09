@@ -1,0 +1,33 @@
+
+.cart-item-card {
+  border-radius: 12px;
+  transition: box-shadow 0.2s ease;
+}
+
+.cart-item-card:hover {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08) !important;
+}
+
+.cart-product-icon {
+  height: 85px;
+  width: 85px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  color: #64748b;
+  border-radius: 12px;
+  font-size: 35px;
+}
+
+.cart-item-card .btn {
+  border-radius: 7px;
+}
+
+@media (max-width: 576px) {
+  .cart-product-icon {
+    height: 65px;
+    width: 65px;
+    font-size: 28px;
+  }
+}

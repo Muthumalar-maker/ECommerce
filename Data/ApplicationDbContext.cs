@@ -13,6 +13,8 @@ public class ApplicationDbContext : DbContext
     }
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<Cart> Carts => Set<Cart>();
+    public DbSet<CartItem> CartItems => Set<CartItem>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Customer> Customers => Set<Customer>();
@@ -207,6 +209,79 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.CreatedAt)
                   .IsRequired();
         });
+
+
+
+        // CART
+        modelBuilder.Entity<Cart>(entity =>
+        {
+            entity.ToTable("Carts");
+
+            entity.HasKey(e => e.CartId);
+
+            entity.Property(e => e.CartId)
+                  .ValueGeneratedOnAdd();
+
+            entity.Property(e => e.UserId)
+                  .IsRequired();
+
+            entity.Property(e => e.CreatedAt)
+                  .IsRequired();
+
+            entity.HasOne(e => e.User)
+                  .WithOne(e => e.Cart)
+                  .HasForeignKey<Cart>(e => e.UserId)
+                  .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasIndex(e => e.UserId)
+                  .IsUnique();
+        });
+
+        // CART ITEM
+        modelBuilder.Entity<CartItem>(entity =>
+        {
+            entity.ToTable("CartItems");
+
+            entity.HasKey(e => e.CartItemId);
+
+            entity.Property(e => e.CartItemId)
+                  .ValueGeneratedOnAdd();
+
+            entity.Property(e => e.CartId)
+                  .IsRequired();
+
+            entity.Property(e => e.ProductId)
+                  .IsRequired();
+
+            entity.Property(e => e.Quantity)
+                  .IsRequired();
+
+            entity.HasOne(e => e.Cart)
+                  .WithMany(e => e.CartItems)
+                  .HasForeignKey(e => e.CartId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Product)
+                  .WithMany(e => e.CartItems)
+                  .HasForeignKey(e => e.ProductId)
+                  .OnDelete(DeleteBehavior.NoAction);
+
+            // Prevent duplicate products in the same cart
+            entity.HasIndex(e => new { e.CartId, e.ProductId })
+                  .IsUnique();
+
+            entity.HasIndex(e => e.ProductId);
+        });
+
+        // PRODUCT SEARCH INDEXES
+        modelBuilder.Entity<Product>()
+            .HasIndex(e => e.ProductName);
+
+        modelBuilder.Entity<Product>()
+            .HasIndex(e => e.CategoryId);
+
+        modelBuilder.Entity<Product>()
+            .HasIndex(e => e.Price);
 
         // USER
         modelBuilder.Entity<User>(entity =>

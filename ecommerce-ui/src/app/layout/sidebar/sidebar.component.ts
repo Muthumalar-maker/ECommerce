@@ -1,3 +1,4 @@
+
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
@@ -16,5 +17,9 @@ export class SidebarComponent {
     { label: 'Orders', icon: 'bi-bag-check', path: '/orders' },
     { label: 'Order Items', icon: 'bi-card-list', path: '/order-items' },
     { label: 'Audit Logs', icon: 'bi-clock-history', path: '/audit-logs' },
+
+    // Customer shopping features
+    { label: 'Shop Products', icon: 'bi-shop', path: '/shop' },
+    { label: 'My Cart', icon: 'bi-cart3', path: '/cart' },
   ];
 }

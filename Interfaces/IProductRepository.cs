@@ -1,3 +1,5 @@
+
+using ECommerce.Api.DTOs.Product;
 using ECommerce.Api.Models;
 
 namespace ECommerce.Api.Interfaces;
@@ -5,6 +7,9 @@ namespace ECommerce.Api.Interfaces;
 public interface IProductRepository
 {
     Task<List<Product>> GetAllAsync();
+
+    Task<ProductPagedResponseDto> SearchAsync(
+        ProductSearchRequestDto request);
 
     Task<Product?> GetByIdAsync(int id);
 
