@@ -20,6 +20,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -169,7 +170,10 @@ public class ApplicationDbContext : DbContext
                   .HasPrecision(10, 2);
 
             entity.Property(e => e.Subtotal)
-                  .HasPrecision(12, 2);
+      .HasPrecision(12, 2)
+      .HasComputedColumnSql(
+          "CONVERT(decimal(12,2), [Quantity] * [UnitPrice])",
+          stored: true);
 
             entity.HasOne(e => e.Order)
                   .WithMany(e => e.OrderItems)
@@ -180,6 +184,43 @@ public class ApplicationDbContext : DbContext
                   .WithMany(e => e.OrderItems)
                   .HasForeignKey(e => e.ProductId)
                   .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        // PAYMENT
+        modelBuilder.Entity<Payment>(entity =>
+        {
+            entity.ToTable("Payments");
+
+            entity.HasKey(e => e.PaymentId);
+
+            entity.Property(e => e.PaymentId)
+                  .ValueGeneratedOnAdd();
+
+            entity.Property(e => e.OrderId)
+                  .IsRequired();
+
+            entity.Property(e => e.Amount)
+                  .HasPrecision(12, 2)
+                  .IsRequired();
+
+            entity.Property(e => e.PaymentMethod)
+                  .HasMaxLength(30)
+                  .IsRequired();
+
+            entity.Property(e => e.PaymentStatus)
+                  .HasMaxLength(20)
+                  .IsRequired();
+
+            entity.Property(e => e.TransactionReference)
+                  .HasMaxLength(100);
+
+            entity.Property(e => e.CreatedAt)
+                  .IsRequired();
+
+            entity.HasOne(e => e.Order)
+                  .WithOne(e => e.Payment)
+                  .HasForeignKey<Payment>(e => e.OrderId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         // AUDIT LOG

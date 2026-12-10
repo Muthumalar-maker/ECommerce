@@ -16,8 +16,9 @@ public class OrderItem
     [Column(TypeName = "decimal(10,2)")]
     public decimal UnitPrice { get; set; }
 
+    [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
     [Column(TypeName = "decimal(12,2)")]
-    public decimal? Subtotal { get; set; }
+    public decimal? Subtotal { get; private set; }
 
     public Order? Order { get; set; }
 

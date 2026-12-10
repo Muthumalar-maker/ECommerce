@@ -1,0 +1,47 @@
+
+.card {
+  border-radius: 12px;
+}
+
+.form-check {
+  padding: 12px 12px 12px 36px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  transition: background-color 0.2s ease;
+}
+
+.form-check:hover {
+  background-color: #f8fafc;
+}
+
+.form-check-input {
+  cursor: pointer;
+}
+
+.form-check-label {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.order-confirmation-details {
+  max-width: 400px;
+  width: 100%;
+  padding: 20px;
+  background-color: #f8fafc;
+  border-radius: 10px;
+}
+
+.order-confirmation-details p {
+  margin-bottom: 12px;
+}
+
+.btn {
+  border-radius: 8px;
+}
+
+@media (max-width: 576px) {
+  .container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

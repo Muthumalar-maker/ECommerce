@@ -41,7 +41,7 @@ export class LoginComponent {
         if (response.data.role === 'Admin') {
           this.router.navigate(['/']);
         } else {
-          this.router.navigate(['/customer']);
+          this.router.navigate(['/shop']);
         }
       },
       error: (error) => {

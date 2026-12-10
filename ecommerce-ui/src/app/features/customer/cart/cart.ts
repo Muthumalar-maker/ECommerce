@@ -1,7 +1,15 @@
 
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectorRef
+} from '@angular/core';
+
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+
 import { CartService } from '../../../services/cart/cart.service';
 import { Cart, CartItem } from '../../../models/cart/cart.model';
 
@@ -13,12 +21,16 @@ import { Cart, CartItem } from '../../../models/cart/cart.model';
   styleUrl: './cart.css',
 })
 export class CartComponent implements OnInit {
+
   private readonly cartService = inject(CartService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   cart: Cart | null = null;
+
   loading = false;
   errorMessage = '';
   successMessage = '';
+
   updatingItemId: number | null = null;
   removingItemId: number | null = null;
 
@@ -30,16 +42,28 @@ export class CartComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    this.cartService.getCart().subscribe({
-      next: response => {
-        this.cart = response;
-        this.loading = false;
-      },
-      error: error => {
-        this.errorMessage = error.error?.message ?? 'Unable to load your cart.';
-        this.loading = false;
-      },
-    });
+    this.cartService.getCart()
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.markForCheck();
+          console.log('Cart loading completed:', this.loading);
+        })
+      )
+      .subscribe({
+        next: (response) => {
+          this.cart = response;
+          console.log('Cart API response:', response);
+          this.cdr.markForCheck();
+        },
+        error: (error) => {
+          this.errorMessage =
+            error.error?.message ?? 'Unable to load your cart.';
+
+          console.error('Cart API error:', error);
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   increaseQuantity(item: CartItem): void {
@@ -47,6 +71,7 @@ export class CartComponent implements OnInit {
       this.errorMessage = 'You cannot exceed available stock.';
       return;
     }
+
     this.updateQuantity(item, item.quantity + 1);
   }
 
@@ -59,36 +84,56 @@ export class CartComponent implements OnInit {
   private updateQuantity(item: CartItem, quantity: number): void {
     this.errorMessage = '';
     this.successMessage = '';
+
     this.updatingItemId = item.cartItemId;
 
-    this.cartService.updateCartItem(item.cartItemId, { quantity }).subscribe({
-      next: response => {
-        this.cart = response;
-        this.updatingItemId = null;
-        this.successMessage = 'Cart quantity updated successfully.';
-      },
-      error: error => {
-        this.errorMessage = error.error?.message ?? 'Unable to update quantity.';
-        this.updatingItemId = null;
-      },
-    });
+    this.cartService
+      .updateCartItem(item.cartItemId, { quantity })
+      .pipe(
+        finalize(() => {
+          this.updatingItemId = null;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (response) => {
+          this.cart = response;
+          this.successMessage = 'Cart quantity updated successfully.';
+          this.cdr.markForCheck();
+        },
+        error: (error) => {
+          this.errorMessage =
+            error.error?.message ?? 'Unable to update quantity.';
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   removeItem(item: CartItem): void {
     this.errorMessage = '';
     this.successMessage = '';
+
     this.removingItemId = item.cartItemId;
 
-    this.cartService.removeCartItem(item.cartItemId).subscribe({
-      next: response => {
-        this.cart = response;
-        this.removingItemId = null;
-        this.successMessage = 'Product removed from your cart.';
-      },
-      error: error => {
-        this.errorMessage = error.error?.message ?? 'Unable to remove product.';
-        this.removingItemId = null;
-      },
-    });
+    this.cartService
+      .removeCartItem(item.cartItemId)
+      .pipe(
+        finalize(() => {
+          this.removingItemId = null;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (response) => {
+          this.cart = response;
+          this.successMessage = 'Product removed from your cart.';
+          this.cdr.markForCheck();
+        },
+        error: (error) => {
+          this.errorMessage =
+            error.error?.message ?? 'Unable to remove product.';
+          this.cdr.markForCheck();
+        },
+      });
   }
 }

@@ -55,6 +55,16 @@ export const routes: Routes = [
   title: 'My Cart | E-Commerce',
 },
 
+{
+  path: 'checkout',
+  canActivate: [authGuard],
+  loadComponent: () =>
+    import('./features/customer/checkout/checkout').then(
+      (module) => module.CheckoutComponent,
+    ),
+  title: 'Checkout | E-Commerce',
+},
+
   // Admin protected pages
   {
     path: '',

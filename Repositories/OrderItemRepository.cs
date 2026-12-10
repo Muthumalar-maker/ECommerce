@@ -1,3 +1,4 @@
+
 using System.Data;
 using ECommerce.Api.Data;
 using ECommerce.Api.Interfaces;
@@ -38,16 +39,25 @@ public class OrderItemRepository : IOrderItemRepository
 
         var order = await _context.Orders
             .FirstOrDefaultAsync(item => item.OrderId == orderItem.OrderId);
+
         if (order is null)
         {
-            throw new KeyNotFoundException("Invalid OrderId. Order does not exist.");
+            throw new KeyNotFoundException(
+                "Invalid OrderId. Order does not exist.");
         }
 
         var product = await _context.Products
             .FirstOrDefaultAsync(item => item.ProductId == orderItem.ProductId);
+
         if (product is null)
         {
-            throw new KeyNotFoundException("Invalid ProductId. Product does not exist.");
+            throw new KeyNotFoundException(
+                "Invalid ProductId. Product does not exist.");
+        }
+
+        if (orderItem.Quantity <= 0)
+        {
+            throw new ArgumentException("Quantity must be greater than zero.");
         }
 
         if (product.StockQuantity < orderItem.Quantity)
@@ -57,14 +67,16 @@ public class OrderItemRepository : IOrderItemRepository
 
         orderItem.OrderItemId = 0;
         orderItem.UnitPrice = product.Price;
-        orderItem.Subtotal = orderItem.Quantity * product.Price;
         orderItem.Order = null;
         orderItem.Product = null;
 
+        var subtotal = orderItem.Quantity * product.Price;
+
         product.StockQuantity -= orderItem.Quantity;
-        order.TotalAmount += orderItem.Subtotal.Value;
+        order.TotalAmount += subtotal;
 
         _context.OrderItems.Add(orderItem);
+
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
 
@@ -73,11 +85,17 @@ public class OrderItemRepository : IOrderItemRepository
 
     public async Task<bool> UpdateAsync(int id, int quantity)
     {
+        if (quantity <= 0)
+        {
+            throw new ArgumentException("Quantity must be greater than zero.");
+        }
+
         await using var transaction = await _context.Database
             .BeginTransactionAsync(IsolationLevel.Serializable);
 
         var existingItem = await _context.OrderItems
             .FirstOrDefaultAsync(item => item.OrderItemId == id);
+
         if (existingItem is null)
         {
             return false;
@@ -85,29 +103,41 @@ public class OrderItemRepository : IOrderItemRepository
 
         var product = await _context.Products
             .FirstOrDefaultAsync(item => item.ProductId == existingItem.ProductId);
+
         var order = await _context.Orders
             .FirstOrDefaultAsync(item => item.OrderId == existingItem.OrderId);
 
         if (product is null || order is null)
         {
-            throw new KeyNotFoundException("Associated order or product was not found.");
+            throw new KeyNotFoundException(
+                "Associated order or product was not found.");
         }
 
         var quantityDelta = quantity - existingItem.Quantity;
-        if (quantityDelta > 0 && product.StockQuantity < quantityDelta)
+
+        if (quantityDelta > 0 &&
+            product.StockQuantity < quantityDelta)
         {
-            throw new InvalidOperationException("Insufficient stock for the updated quantity.");
+            throw new InvalidOperationException(
+                "Insufficient stock for the updated quantity.");
         }
 
         product.StockQuantity -= quantityDelta;
-        var newSubtotal = quantity * product.Price;
-        order.TotalAmount += newSubtotal - (existingItem.Subtotal ?? 0);
+
+        var oldSubtotal =
+            existingItem.Quantity * existingItem.UnitPrice;
+
+        var newSubtotal =
+            quantity * product.Price;
+
+        order.TotalAmount += newSubtotal - oldSubtotal;
+
         existingItem.Quantity = quantity;
         existingItem.UnitPrice = product.Price;
-        existingItem.Subtotal = newSubtotal;
 
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
+
         return true;
     }
 
@@ -118,6 +148,7 @@ public class OrderItemRepository : IOrderItemRepository
 
         var existingItem = await _context.OrderItems
             .FirstOrDefaultAsync(item => item.OrderItemId == id);
+
         if (existingItem is null)
         {
             return false;
@@ -125,24 +156,32 @@ public class OrderItemRepository : IOrderItemRepository
 
         var product = await _context.Products
             .FirstOrDefaultAsync(item => item.ProductId == existingItem.ProductId);
+
         var order = await _context.Orders
             .FirstOrDefaultAsync(item => item.OrderId == existingItem.OrderId);
 
         if (product is null || order is null)
         {
-            throw new KeyNotFoundException("Associated order or product was not found.");
+            throw new KeyNotFoundException(
+                "Associated order or product was not found.");
         }
 
+        var subtotal =
+            existingItem.Quantity * existingItem.UnitPrice;
+
         product.StockQuantity += existingItem.Quantity;
-        order.TotalAmount -= existingItem.Subtotal ?? 0;
+        order.TotalAmount -= subtotal;
+
         if (order.TotalAmount < 0)
         {
             order.TotalAmount = 0;
         }
 
         _context.OrderItems.Remove(existingItem);
+
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
+
         return true;
     }
 }

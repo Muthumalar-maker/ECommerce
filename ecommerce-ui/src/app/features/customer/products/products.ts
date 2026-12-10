@@ -61,16 +61,28 @@ export class ProductsComponent implements OnInit {
       pageSize: this.pageSize,
     };
 
+    console.log('Loading products with request:', request);
+
     this.productService.searchProducts(request).subscribe({
       next: (response) => {
-        this.products = response.products;
-        this.totalCount = response.totalCount;
-        this.totalPages = response.totalPages;
+        console.log('Products API response:', response);
+
+        this.products = response.products ?? [];
+        this.totalCount = response.totalCount ?? 0;
+        this.totalPages = response.totalPages ?? 0;
+
         this.loading = false;
+
+        console.log('Products:', this.products);
+        console.log('Loading:', this.loading);
+        console.log('Total count:', this.totalCount);
       },
       error: (error) => {
+        console.error('Products API error:', error);
+
         this.errorMessage =
           error.error?.message ?? 'Unable to load products.';
+
         this.loading = false;
       },
     });
@@ -131,11 +143,15 @@ export class ProductsComponent implements OnInit {
           this.successMessage =
             `${product.productName} added to cart successfully. ` +
             `Cart contains ${response.totalItems} item(s).`;
+
           this.addingProductId = null;
         },
         error: (error) => {
+          console.error('Add to cart error:', error);
+
           this.cartErrorMessage =
             error.error?.message ?? 'Unable to add product to cart.';
+
           this.addingProductId = null;
         },
       });
