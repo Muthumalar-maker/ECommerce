@@ -4,6 +4,10 @@
     <div>
       <h2 class="fw-bold mb-1">Our Products</h2>
       <p class="text-muted mb-0">Discover products you'll love.</p>
+      <a routerLink="/cart" class="btn btn-outline-primary">
+  <i class="bi bi-cart3 me-2"></i>
+  View Cart
+</a>
     </div>
 
     <span class="badge bg-primary fs-6">
@@ -102,6 +106,16 @@
 
   <!-- Products -->
   <div *ngIf="!loading && !errorMessage">
+    <!-- Cart Messages -->
+<div *ngIf="successMessage" class="alert alert-success alert-dismissible">
+  <i class="bi bi-check-circle-fill me-2"></i>
+  {{ successMessage }}
+</div>
+
+<div *ngIf="cartErrorMessage" class="alert alert-danger">
+  <i class="bi bi-exclamation-circle-fill me-2"></i>
+  {{ cartErrorMessage }}
+</div>
     <div class="row g-4" *ngIf="products.length > 0; else noProducts">
       <div
         class="col-12 col-sm-6 col-lg-3"
@@ -139,14 +153,21 @@
               }}
             </p>
 
-            <button
-              class="btn btn-primary w-100"
-              [disabled]="product.stockQuantity <= 0"
-              (click)="addToCart(product)"
-            >
-              <i class="bi bi-cart-plus me-1"></i>
-              Add to Cart
-            </button>
+           <button
+  class="btn btn-primary w-100"
+  [disabled]="product.stockQuantity <= 0 || addingProductId === product.productId"
+  (click)="addToCart(product)"
+>
+  <ng-container *ngIf="addingProductId === product.productId; else addButton">
+    <span class="spinner-border spinner-border-sm me-2"></span>
+    Adding...
+  </ng-container>
+
+  <ng-template #addButton>
+    <i class="bi bi-cart-plus me-1"></i>
+    {{ product.stockQuantity <= 0 ? 'Out of Stock' : 'Add to Cart' }}
+  </ng-template>
+</button>
           </div>
         </div>
       </div>

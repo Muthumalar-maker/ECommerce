@@ -55,16 +55,6 @@ export const routes: Routes = [
   title: 'My Cart | E-Commerce',
 },
 
-{
-  path: 'checkout',
-  canActivate: [authGuard],
-  loadComponent: () =>
-    import('./features/customer/checkout/checkout').then(
-      (module) => module.CheckoutComponent,
-    ),
-  title: 'Checkout | E-Commerce',
-},
-
   // Admin protected pages
   {
     path: '',
@@ -79,6 +69,14 @@ export const routes: Routes = [
           ),
         title: 'Dashboard | Commerce Admin',
       },
+{
+  path: 'inventory',
+  loadComponent: () =>
+    import('./features/inventory/inventory').then(
+      (module) => module.InventoryComponent,
+    ),
+  title: 'Inventory | Commerce Admin',
+},
       {
         path: 'categories',
         data: { resource: 'categories' },

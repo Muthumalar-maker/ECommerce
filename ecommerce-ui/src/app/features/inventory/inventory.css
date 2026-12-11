@@ -1,0 +1,52 @@
+
+.inventory-card {
+  border-radius: 12px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.inventory-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08) !important;
+}
+
+.card {
+  border-radius: 12px;
+}
+
+.card-header {
+  border-bottom: 1px solid #eee;
+}
+
+.table th {
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.table td {
+  font-size: 0.9rem;
+}
+
+.badge {
+  padding: 7px 10px;
+  font-weight: 500;
+}
+
+.form-control {
+  min-height: 42px;
+}
+
+.btn {
+  border-radius: 7px;
+}
+
+@media (max-width: 768px) {
+  .container-fluid {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  h2 {
+    font-size: 1.4rem;
+  }
+}

@@ -8,6 +8,7 @@ import { Customer, CustomerWrite } from '../models/customer.model';
 import { Order, OrderWrite } from '../models/order.model';
 import { OrderItem, OrderItemWrite } from '../models/order-item.model';
 import { Product, ProductWrite } from '../models/product.model';
+import { Inventory, InventoryUpdate } from '../models/inventory.model';
 
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
@@ -75,6 +76,36 @@ export class AdminApiService {
 
   deleteCustomer(id: number): Observable<unknown> {
     return this.http.delete(`${this.baseUrl}/customers/${id}`);
+  }
+
+  // Inventory Management
+
+  getInventory(): Observable<Inventory[]> {
+    return this.http.get<Inventory[]>(`${this.baseUrl}/Inventory`);
+  }
+
+  getInventoryByProductId(productId: number): Observable<Inventory> {
+    return this.http.get<Inventory>(
+      `${this.baseUrl}/Inventory/product/${productId}`,
+    );
+  }
+
+  getLowStockInventory(): Observable<Inventory[]> {
+    return this.http.get<Inventory[]>(`${this.baseUrl}/Inventory/low-stock`);
+  }
+
+  getOutOfStockInventory(): Observable<Inventory[]> {
+    return this.http.get<Inventory[]>(`${this.baseUrl}/Inventory/out-of-stock`);
+  }
+
+  updateInventory(
+    productId: number,
+    body: InventoryUpdate,
+  ): Observable<unknown> {
+    return this.http.put(
+      `${this.baseUrl}/Inventory/${productId}`,
+      body,
+    );
   }
 
   getOrders(): Observable<Order[]> {

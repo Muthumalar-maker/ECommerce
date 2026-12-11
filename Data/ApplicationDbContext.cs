@@ -21,6 +21,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<Inventory> Inventories => Set<Inventory>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -358,6 +359,34 @@ public class ApplicationDbContext : DbContext
             entity.HasOne<Customer>()
                   .WithMany()
                   .HasForeignKey(e => e.CustomerId)
+                  .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        // INVENTORY
+        modelBuilder.Entity<Inventory>(entity =>
+        {
+            entity.ToTable("Inventory");
+
+            entity.HasKey(e => e.InventoryId);
+
+            entity.Property(e => e.InventoryId)
+                  .ValueGeneratedOnAdd();
+
+            entity.Property(e => e.ProductId)
+                  .IsRequired();
+
+            entity.Property(e => e.AvailableStock)
+                  .IsRequired();
+
+            entity.Property(e => e.ReorderLevel)
+                  .IsRequired();
+
+            entity.Property(e => e.LastUpdated)
+                  .IsRequired();
+
+            entity.HasOne(e => e.Product)
+                  .WithOne(e => e.Inventory)
+                  .HasForeignKey<Inventory>(e => e.ProductId)
                   .OnDelete(DeleteBehavior.NoAction);
         });
     }

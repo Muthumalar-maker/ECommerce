@@ -1,8 +1,10 @@
+
 using ECommerce.Api.Data;
 using ECommerce.Api.DTOs.Product;
 using ECommerce.Api.Interfaces;
 using ECommerce.Api.Models;
 using Microsoft.EntityFrameworkCore;
+
 namespace ECommerce.Api.Repositories;
 
 public class ProductRepository : IProductRepository
@@ -26,26 +28,55 @@ public class ProductRepository : IProductRepository
     {
         return await _context.Products
             .Include(product => product.Category)
+            .Include(product => product.Inventory)
             .FirstOrDefaultAsync(product => product.ProductId == id);
     }
 
     public async Task<Product> CreateAsync(Product product)
     {
+        product.Inventory = new Inventory
+        {
+            AvailableStock = product.StockQuantity,
+            ReorderLevel = 5,
+            LastUpdated = DateTime.UtcNow
+        };
+
         _context.Products.Add(product);
+
         await _context.SaveChangesAsync();
+
         return product;
     }
 
     public async Task<bool> UpdateAsync(Product product)
     {
+        if (product.Inventory == null)
+        {
+            product.Inventory = new Inventory
+            {
+                ProductId = product.ProductId,
+                AvailableStock = product.StockQuantity,
+                ReorderLevel = 5,
+                LastUpdated = DateTime.UtcNow
+            };
+        }
+        else
+        {
+            product.Inventory.AvailableStock = product.StockQuantity;
+            product.Inventory.LastUpdated = DateTime.UtcNow;
+        }
+
         _context.Products.Update(product);
+
         await _context.SaveChangesAsync();
+
         return true;
     }
 
     public async Task<bool> DeleteAsync(int id)
     {
         var product = await _context.Products
+            .Include(item => item.Inventory)
             .FirstOrDefaultAsync(item => item.ProductId == id);
 
         if (product is null)
@@ -53,27 +84,35 @@ public class ProductRepository : IProductRepository
             return false;
         }
 
+        if (product.Inventory != null)
+        {
+            _context.Inventories.Remove(product.Inventory);
+        }
+
         _context.Products.Remove(product);
+
         await _context.SaveChangesAsync();
+
         return true;
     }
 
     public Task<bool> ExistsAsync(int id)
     {
-        return _context.Products.AnyAsync(product => product.ProductId == id);
+        return _context.Products
+            .AnyAsync(product => product.ProductId == id);
     }
 
     public Task<bool> CategoryExistsAsync(int categoryId)
     {
-        return _context.Categories.AnyAsync(category => category.CategoryId == categoryId);
+        return _context.Categories
+            .AnyAsync(category => category.CategoryId == categoryId);
     }
 
     public Task<bool> HasOrderItemsAsync(int productId)
     {
-        return _context.OrderItems.AnyAsync(item => item.ProductId == productId);
+        return _context.OrderItems
+            .AnyAsync(item => item.ProductId == productId);
     }
-
-
 
     public async Task<ProductPagedResponseDto> SearchAsync(
         ProductSearchRequestDto request)
@@ -161,5 +200,4 @@ public class ProductRepository : IProductRepository
             TotalPages = totalPages
         };
     }
-
 }

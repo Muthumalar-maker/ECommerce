@@ -1,5 +1,9 @@
-
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -10,17 +14,19 @@ import {
   Product,
   ProductSearchRequest,
 } from '../../../models/product/product.model';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './products.html',
   styleUrl: './products.css',
 })
 export class ProductsComponent implements OnInit {
   private readonly productService = inject(ProductService);
   private readonly cartService = inject(CartService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   products: Product[] = [];
 
@@ -72,6 +78,7 @@ export class ProductsComponent implements OnInit {
         this.totalPages = response.totalPages ?? 0;
 
         this.loading = false;
+        this.cdr.detectChanges();
 
         console.log('Products:', this.products);
         console.log('Loading:', this.loading);
@@ -122,38 +129,42 @@ export class ProductsComponent implements OnInit {
     }
   }
 
-  addToCart(product: Product): void {
-    this.successMessage = '';
-    this.cartErrorMessage = '';
+  
+addToCart(product: Product): void {
+  this.successMessage = '';
+  this.cartErrorMessage = '';
 
-    if (product.stockQuantity <= 0) {
-      this.cartErrorMessage = 'This product is out of stock.';
-      return;
-    }
-
-    this.addingProductId = product.productId;
-
-    this.cartService
-      .addToCart({
-        productId: product.productId,
-        quantity: 1,
-      })
-      .subscribe({
-        next: (response) => {
-          this.successMessage =
-            `${product.productName} added to cart successfully. ` +
-            `Cart contains ${response.totalItems} item(s).`;
-
-          this.addingProductId = null;
-        },
-        error: (error) => {
-          console.error('Add to cart error:', error);
-
-          this.cartErrorMessage =
-            error.error?.message ?? 'Unable to add product to cart.';
-
-          this.addingProductId = null;
-        },
-      });
+  if (product.stockQuantity <= 0) {
+    this.cartErrorMessage = 'This product is out of stock.';
+    return;
   }
+
+  this.addingProductId = product.productId;
+  this.cdr.detectChanges();
+
+  this.cartService.addToCart({
+    productId: product.productId,
+    quantity: 1,
+  }).subscribe({
+    next: (response) => {
+      console.log('Add to cart response:', response);
+
+      this.successMessage =
+        `${product.productName} added to cart successfully. ` +
+        `Cart contains ${response?.totalItems ?? 'updated'} item(s).`;
+
+      this.addingProductId = null;
+      this.cdr.detectChanges();
+    },
+    error: (error) => {
+      console.error('Add to cart error:', error);
+
+      this.cartErrorMessage =
+        error.error?.message ?? 'Unable to add product to cart.';
+
+      this.addingProductId = null;
+      this.cdr.detectChanges();
+    },
+  });
+}
 }

@@ -26,6 +26,8 @@ public class Product
 
     public Category? Category { get; set; }
 
+    public Inventory? Inventory { get; set; }
+
     public ICollection<OrderItem> OrderItems { get; set; }
         = new List<OrderItem>();
 

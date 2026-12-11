@@ -169,6 +169,34 @@ namespace ECommerce.Api.Migrations
                     b.ToTable("Customers", (string)null);
                 });
 
+            modelBuilder.Entity("ECommerce.Api.Models.Inventory", b =>
+                {
+                    b.Property<int>("InventoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryId"));
+
+                    b.Property<int>("AvailableStock")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LastUpdated")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReorderLevel")
+                        .HasColumnType("int");
+
+                    b.HasKey("InventoryId");
+
+                    b.HasIndex("ProductId")
+                        .IsUnique();
+
+                    b.ToTable("Inventory", (string)null);
+                });
+
             modelBuilder.Entity("ECommerce.Api.Models.Order", b =>
                 {
                     b.Property<int>("OrderId")
@@ -222,8 +250,10 @@ namespace ECommerce.Api.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal?>("Subtotal")
+                        .ValueGeneratedOnAddOrUpdate()
                         .HasPrecision(12, 2)
-                        .HasColumnType("decimal(12,2)");
+                        .HasColumnType("decimal(12,2)")
+                        .HasComputedColumnSql("CONVERT(decimal(12,2), [Quantity] * [UnitPrice])", true);
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(10, 2)
@@ -394,6 +424,17 @@ namespace ECommerce.Api.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("ECommerce.Api.Models.Inventory", b =>
+                {
+                    b.HasOne("ECommerce.Api.Models.Product", "Product")
+                        .WithOne("Inventory")
+                        .HasForeignKey("ECommerce.Api.Models.Inventory", "ProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("ECommerce.Api.Models.Order", b =>
                 {
                     b.HasOne("ECommerce.Api.Models.Customer", "Customer")
@@ -479,6 +520,8 @@ namespace ECommerce.Api.Migrations
             modelBuilder.Entity("ECommerce.Api.Models.Product", b =>
                 {
                     b.Navigation("CartItems");
+
+                    b.Navigation("Inventory");
 
                     b.Navigation("OrderItems");
                 });

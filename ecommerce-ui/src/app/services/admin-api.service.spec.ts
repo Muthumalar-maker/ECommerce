@@ -76,4 +76,55 @@ describe('AdminApiService', () => {
     expect(request.request.body).toEqual(body);
     request.flush({ message: 'Order updated successfully.' });
   });
+
+
+  it('gets all inventory records', () => {
+    service.getInventory().subscribe();
+
+    const request = http.expectOne(`${API_BASE_URL}/Inventory`);
+    expect(request.request.method).toBe('GET');
+    request.flush([]);
+  });
+
+  it('gets inventory by product ID', () => {
+    service.getInventoryByProductId(1).subscribe();
+
+    const request = http.expectOne(
+      `${API_BASE_URL}/Inventory/product/1`,
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush({});
+  });
+
+  it('gets low-stock inventory', () => {
+    service.getLowStockInventory().subscribe();
+
+    const request = http.expectOne(
+      `${API_BASE_URL}/Inventory/low-stock`,
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush([]);
+  });
+
+  it('gets out-of-stock inventory', () => {
+    service.getOutOfStockInventory().subscribe();
+
+    const request = http.expectOne(
+      `${API_BASE_URL}/Inventory/out-of-stock`,
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush([]);
+  });
+
+  it('updates inventory stock for a product', () => {
+    const body = { availableStock: 25 };
+
+    service.updateInventory(1, body).subscribe();
+
+    const request = http.expectOne(`${API_BASE_URL}/Inventory/1`);
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual(body);
+    request.flush({ message: 'Inventory updated successfully.' });
+  });
+
 });

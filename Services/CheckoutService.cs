@@ -60,9 +60,10 @@ public class CheckoutService : ICheckoutService
 
             // 2. Retrieve the user's cart and its products.
             var cart = await _context.Carts
-                .Include(c => c.CartItems)
-                .ThenInclude(ci => ci.Product)
-                .FirstOrDefaultAsync(c => c.UserId == userId);
+    .Include(c => c.CartItems)
+    .ThenInclude(ci => ci.Product)
+    .ThenInclude(p => p!.Inventory)
+    .FirstOrDefaultAsync(c => c.UserId == userId);
 
             if (cart == null || !cart.CartItems.Any())
                 throw new InvalidOperationException("Your cart is empty.");
@@ -77,7 +78,9 @@ public class CheckoutService : ICheckoutService
                         "One or more products are unavailable.");
 
                 if (item.Quantity <= 0 ||
-                    item.Product.StockQuantity < item.Quantity)
+    item.Product.StockQuantity < item.Quantity ||
+    item.Product.Inventory == null ||
+    item.Product.Inventory.AvailableStock < item.Quantity)
                 {
                     throw new InvalidOperationException(
                         $"Insufficient stock for {item.Product.ProductName}.");
@@ -107,6 +110,9 @@ public class CheckoutService : ICheckoutService
 
                 // 5. Reduce product stock.
                 item.Product.StockQuantity -= item.Quantity;
+                item.Product.Inventory!.AvailableStock -= item.Quantity;
+
+                item.Product.Inventory.LastUpdated = DateTime.UtcNow;
             }
 
             _context.Orders.Add(order);
