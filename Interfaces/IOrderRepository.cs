@@ -1,3 +1,4 @@
+
 using ECommerce.Api.Models;
 
 namespace ECommerce.Api.Interfaces;
@@ -19,4 +20,6 @@ public interface IOrderRepository
     Task<bool> CustomerExistsAsync(int customerId);
 
     Task<bool> HasOrderItemsAsync(int orderId);
+
+    Task<bool> CancelAsync(int id);
 }

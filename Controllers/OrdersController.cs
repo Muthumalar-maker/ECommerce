@@ -78,6 +78,38 @@ public class OrdersController : ControllerBase
         }
     }
 
+
+    [HttpPost("{id:int}/cancel")]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
+    public async Task<IActionResult> CancelOrder(int id)
+    {
+        try
+        {
+            var cancelled = await _orderService.CancelAsync(id);
+
+            if (!cancelled)
+            {
+                return NotFound(new
+                {
+                    message = "Order not found."
+                });
+            }
+
+            return Ok(new
+            {
+                message = "Order cancelled successfully. Inventory stock restored."
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new
+            {
+                message = ex.Message
+            });
+        }
+    }
+
+
     // DELETE: api/orders/1
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteOrder(int id)

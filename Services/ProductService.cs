@@ -8,11 +8,15 @@ namespace ECommerce.Api.Services;
 public class ProductService : IProductService
 {
     private readonly IProductRepository _productRepository;
+    private readonly ILogger<ProductService> _logger;
 
-    public ProductService(IProductRepository productRepository)
-    {
-        _productRepository = productRepository;
-    }
+    public ProductService(
+    IProductRepository productRepository,
+    ILogger<ProductService> logger)
+{
+    _productRepository = productRepository;
+    _logger = logger;
+}
 
     public async Task<List<ProductResponseDto>> GetAllAsync()
     {

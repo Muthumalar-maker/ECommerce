@@ -3,6 +3,7 @@ using ECommerce.Api.Data;
 using ECommerce.Api.Interfaces;
 using ECommerce.Api.Repositories;
 using ECommerce.Api.Services;
+using ECommerce.Api.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -18,15 +19,17 @@ builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(options =>
 {
-    options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.OpenApiSecurityScheme
-    {
-        Name = "Authorization",
-        Type = Microsoft.OpenApi.SecuritySchemeType.Http,
-        Scheme = "bearer",
-        BearerFormat = "JWT",
-        In = Microsoft.OpenApi.ParameterLocation.Header,
-        Description = "Enter your JWT token here."
-    });
+    options.AddSecurityDefinition(
+        "Bearer",
+        new Microsoft.OpenApi.OpenApiSecurityScheme
+        {
+            Name = "Authorization",
+            Type = Microsoft.OpenApi.SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            In = Microsoft.OpenApi.ParameterLocation.Header,
+            Description = "Enter your JWT token here."
+        });
 
     options.AddSecurityRequirement(document =>
         new Microsoft.OpenApi.OpenApiSecurityRequirement
@@ -39,15 +42,14 @@ builder.Services.AddSwaggerGen(options =>
         });
 });
 
-// Register SQL Server Database
+// Register Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")
     )
 );
 
-// Register existing repositories and services
-
+// Register Repositories and Services
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
@@ -67,12 +69,9 @@ builder.Services.AddScoped<ICheckoutService, CheckoutService>();
 builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 
-
 // Configure JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("JWT Key is missing.");
-Console.WriteLine(
-    $"JWT key loaded: {jwtKey.Length} characters, {Encoding.UTF8.GetByteCount(jwtKey)} bytes");
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
@@ -103,12 +102,24 @@ builder.Services.AddAuthentication(options =>
 
         ClockSkew = TimeSpan.Zero
     };
+
+    // TEMPORARY JWT DIAGNOSTICS
+    options.Events = new JwtBearerEvents
+    {
+        OnAuthenticationFailed = context =>
+        {
+            Console.WriteLine(
+                $"JWT AUTHENTICATION FAILED: {context.Exception}");
+
+            return Task.CompletedTask;
+        }
+    };
 });
 
 // Register Authorization
 builder.Services.AddAuthorization();
 
-// Configure CORS for Angular
+// Configure CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularPolicy", policy =>
@@ -131,10 +142,13 @@ if (app.Environment.IsDevelopment())
 // Configure CORS
 app.UseCors("AngularPolicy");
 
-// HTTPS redirection
+// Global Exception Handling
+app.UseMiddleware<GlobalExceptionMiddleware>();
+
+// HTTPS Redirection
 app.UseHttpsRedirection();
 
-// Authentication must run before Authorization
+// Authentication before Authorization
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -142,3 +156,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

@@ -1,3 +1,4 @@
+
 using ECommerce.Api.Interfaces;
 using ECommerce.Api.Models;
 
@@ -45,17 +46,25 @@ public class OrderService : IOrderService
     {
         ValidateOrder(order);
 
+        if (order.OrderStatus.Trim() != "Placed")
+        {
+            throw new ArgumentException(
+                "New orders must have Placed status.");
+        }
+
         if (!await _orderRepository.CustomerExistsAsync(order.CustomerId))
         {
-            throw new ArgumentException("Invalid CustomerId. Customer does not exist.");
+            throw new ArgumentException(
+                "Invalid CustomerId. Customer does not exist.");
         }
 
         order.OrderId = 0;
         order.OrderDate = DateTime.UtcNow;
         order.TotalAmount = 0;
-        order.OrderStatus = order.OrderStatus.Trim();
+        order.OrderStatus = "Placed";
         order.PaymentStatus = order.PaymentStatus.Trim();
         order.Customer = null;
+        order.Payment = null;
         order.OrderItems = new List<OrderItem>();
 
         return await _orderRepository.CreateAsync(order);
@@ -70,27 +79,57 @@ public class OrderService : IOrderService
 
         if (id != order.OrderId)
         {
-            throw new ArgumentException("URL order ID and body order ID must match.");
+            throw new ArgumentException(
+                "URL order ID and body order ID must match.");
         }
 
         ValidateOrder(order);
 
         var existingOrder = await _orderRepository.GetByIdAsync(id);
+
         if (existingOrder is null)
         {
             return false;
         }
 
+        if (existingOrder.OrderStatus == "Cancelled" ||
+            existingOrder.OrderStatus == "Completed")
+        {
+            throw new InvalidOperationException(
+                "Cancelled or completed orders cannot be modified.");
+        }
+
+        if (order.OrderStatus.Trim() != existingOrder.OrderStatus)
+        {
+            throw new InvalidOperationException(
+                "Order status changes must use the dedicated workflow.");
+        }
+
+        if (order.PaymentStatus.Trim() != existingOrder.PaymentStatus)
+        {
+            throw new InvalidOperationException(
+                "Payment status cannot be changed through order update.");
+        }
+
         if (!await _orderRepository.CustomerExistsAsync(order.CustomerId))
         {
-            throw new ArgumentException("Invalid CustomerId. Customer does not exist.");
+            throw new ArgumentException(
+                "Invalid CustomerId. Customer does not exist.");
         }
 
         existingOrder.CustomerId = order.CustomerId;
-        existingOrder.OrderStatus = order.OrderStatus.Trim();
-        existingOrder.PaymentStatus = order.PaymentStatus.Trim();
 
         return await _orderRepository.UpdateAsync(existingOrder);
+    }
+
+    public async Task<bool> CancelAsync(int id)
+    {
+        if (id <= 0)
+        {
+            return false;
+        }
+
+        return await _orderRepository.CancelAsync(id);
     }
 
     public async Task<bool> DeleteAsync(int id)
@@ -113,7 +152,8 @@ public class OrderService : IOrderService
     {
         if (order.CustomerId <= 0)
         {
-            throw new ArgumentException("CustomerId must be greater than zero.");
+            throw new ArgumentException(
+                "CustomerId must be greater than zero.");
         }
 
         if (string.IsNullOrWhiteSpace(order.OrderStatus))
@@ -123,7 +163,8 @@ public class OrderService : IOrderService
 
         if (order.OrderStatus.Length > 20)
         {
-            throw new ArgumentException("Order status cannot exceed 20 characters.");
+            throw new ArgumentException(
+                "Order status cannot exceed 20 characters.");
         }
 
         if (!AllowedOrderStatuses.Contains(order.OrderStatus.Trim()))
@@ -139,7 +180,8 @@ public class OrderService : IOrderService
 
         if (order.PaymentStatus.Length > 20)
         {
-            throw new ArgumentException("Payment status cannot exceed 20 characters.");
+            throw new ArgumentException(
+                "Payment status cannot exceed 20 characters.");
         }
 
         if (!AllowedPaymentStatuses.Contains(order.PaymentStatus.Trim()))

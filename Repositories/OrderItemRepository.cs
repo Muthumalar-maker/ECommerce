@@ -42,8 +42,14 @@ public class OrderItemRepository : IOrderItemRepository
 
         if (order is null)
         {
-            throw new KeyNotFoundException(
-                "Invalid OrderId. Order does not exist.");
+            throw new KeyNotFoundException("Order does not exist.");
+        }
+
+        if (order.OrderStatus != "Placed" ||
+            order.PaymentStatus != "Paid")
+        {
+            throw new InvalidOperationException(
+                "Order items can only be added to placed, paid orders.");
         }
 
         var product = await _context.Products
@@ -51,13 +57,28 @@ public class OrderItemRepository : IOrderItemRepository
 
         if (product is null)
         {
-            throw new KeyNotFoundException(
-                "Invalid ProductId. Product does not exist.");
+            throw new KeyNotFoundException("Product does not exist.");
+        }
+
+        var inventory = await _context.Inventories
+            .FirstOrDefaultAsync(item => item.ProductId == product.ProductId);
+
+        if (inventory is null)
+        {
+            throw new InvalidOperationException(
+                "Inventory record does not exist for this product.");
         }
 
         if (orderItem.Quantity <= 0)
         {
-            throw new ArgumentException("Quantity must be greater than zero.");
+            throw new ArgumentException(
+                "Quantity must be greater than zero.");
+        }
+
+        if (product.StockQuantity != inventory.AvailableStock)
+        {
+            throw new InvalidOperationException(
+                "Product and inventory stock are inconsistent.");
         }
 
         if (product.StockQuantity < orderItem.Quantity)
@@ -73,6 +94,9 @@ public class OrderItemRepository : IOrderItemRepository
         var subtotal = orderItem.Quantity * product.Price;
 
         product.StockQuantity -= orderItem.Quantity;
+        inventory.AvailableStock -= orderItem.Quantity;
+        inventory.LastUpdated = DateTime.UtcNow;
+
         order.TotalAmount += subtotal;
 
         _context.OrderItems.Add(orderItem);
@@ -87,7 +111,8 @@ public class OrderItemRepository : IOrderItemRepository
     {
         if (quantity <= 0)
         {
-            throw new ArgumentException("Quantity must be greater than zero.");
+            throw new ArgumentException(
+                "Quantity must be greater than zero.");
         }
 
         await using var transaction = await _context.Database
@@ -101,16 +126,42 @@ public class OrderItemRepository : IOrderItemRepository
             return false;
         }
 
-        var product = await _context.Products
-            .FirstOrDefaultAsync(item => item.ProductId == existingItem.ProductId);
-
         var order = await _context.Orders
             .FirstOrDefaultAsync(item => item.OrderId == existingItem.OrderId);
 
-        if (product is null || order is null)
+        if (order is null)
         {
-            throw new KeyNotFoundException(
-                "Associated order or product was not found.");
+            throw new KeyNotFoundException("Order does not exist.");
+        }
+
+        if (order.OrderStatus != "Placed" ||
+            order.PaymentStatus != "Paid")
+        {
+            throw new InvalidOperationException(
+                "Only placed, paid orders can be modified.");
+        }
+
+        var product = await _context.Products
+            .FirstOrDefaultAsync(item => item.ProductId == existingItem.ProductId);
+
+        if (product is null)
+        {
+            throw new KeyNotFoundException("Product does not exist.");
+        }
+
+        var inventory = await _context.Inventories
+            .FirstOrDefaultAsync(item => item.ProductId == product.ProductId);
+
+        if (inventory is null)
+        {
+            throw new InvalidOperationException(
+                "Inventory record does not exist.");
+        }
+
+        if (product.StockQuantity != inventory.AvailableStock)
+        {
+            throw new InvalidOperationException(
+                "Product and inventory stock are inconsistent.");
         }
 
         var quantityDelta = quantity - existingItem.Quantity;
@@ -123,6 +174,8 @@ public class OrderItemRepository : IOrderItemRepository
         }
 
         product.StockQuantity -= quantityDelta;
+        inventory.AvailableStock -= quantityDelta;
+        inventory.LastUpdated = DateTime.UtcNow;
 
         var oldSubtotal =
             existingItem.Quantity * existingItem.UnitPrice;
@@ -154,22 +207,51 @@ public class OrderItemRepository : IOrderItemRepository
             return false;
         }
 
-        var product = await _context.Products
-            .FirstOrDefaultAsync(item => item.ProductId == existingItem.ProductId);
-
         var order = await _context.Orders
             .FirstOrDefaultAsync(item => item.OrderId == existingItem.OrderId);
 
-        if (product is null || order is null)
+        if (order is null)
         {
-            throw new KeyNotFoundException(
-                "Associated order or product was not found.");
+            throw new KeyNotFoundException("Order does not exist.");
+        }
+
+        if (order.OrderStatus != "Placed" ||
+            order.PaymentStatus != "Paid")
+        {
+            throw new InvalidOperationException(
+                "Only placed, paid orders can be modified.");
+        }
+
+        var product = await _context.Products
+            .FirstOrDefaultAsync(item => item.ProductId == existingItem.ProductId);
+
+        if (product is null)
+        {
+            throw new KeyNotFoundException("Product does not exist.");
+        }
+
+        var inventory = await _context.Inventories
+            .FirstOrDefaultAsync(item => item.ProductId == product.ProductId);
+
+        if (inventory is null)
+        {
+            throw new InvalidOperationException(
+                "Inventory record does not exist.");
+        }
+
+        if (product.StockQuantity != inventory.AvailableStock)
+        {
+            throw new InvalidOperationException(
+                "Product and inventory stock are inconsistent.");
         }
 
         var subtotal =
             existingItem.Quantity * existingItem.UnitPrice;
 
         product.StockQuantity += existingItem.Quantity;
+        inventory.AvailableStock += existingItem.Quantity;
+        inventory.LastUpdated = DateTime.UtcNow;
+
         order.TotalAmount -= subtotal;
 
         if (order.TotalAmount < 0)
