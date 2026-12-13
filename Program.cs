@@ -103,17 +103,7 @@ builder.Services.AddAuthentication(options =>
         ClockSkew = TimeSpan.Zero
     };
 
-    // TEMPORARY JWT DIAGNOSTICS
-    options.Events = new JwtBearerEvents
-    {
-        OnAuthenticationFailed = context =>
-        {
-            Console.WriteLine(
-                $"JWT AUTHENTICATION FAILED: {context.Exception}");
-
-            return Task.CompletedTask;
-        }
-    };
+    
 });
 
 // Register Authorization
